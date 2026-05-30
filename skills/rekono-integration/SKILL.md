@@ -43,6 +43,7 @@ Work through each item in order. The sections below explain each step in depth.
 - [ ] Add migration if models added: `uv run manage.py makemigrations`
 - [ ] If settings model added: register model permissions in `security/authorization/roles.py`
 - [ ] Add the integration fixture entry in `backend/integrations/fixtures/1_integrations.json`
+- [ ] Update `backend/tests/test_integrations.py` to include the new integration
 - [ ] Wire the integration into the right queue(s) in `backend/findings/queues.py`
 - [ ] Update the nginx CSP header in `docker/nginx/nginx.conf` for the icon domain
 - [ ] Add frontend settings form to `frontend/app/components/admin/integrations.vue`
@@ -342,6 +343,29 @@ Every non-notification integration **must** have an entry in
 Critical: `"key"` must exactly match `MyPlatform.__name__.lower()` — the `BaseIntegration.integration`
 cached property does `Integration.objects.get(key=self.__class__.__name__.lower())`. A mismatch
 causes every `is_enabled()` check to fail silently.
+
+### Update `backend/tests/test_integrations.py`
+
+Every time a new fixture entry is added, `IntegrationTest` in `backend/tests/test_integrations.py`
+**must** be updated or the test will fail with a count mismatch.
+
+The test lists all integrations and checks the full count. The default ordering is `-id` (descending),
+so the new entry (highest PK) appears **first** in the expected list. Update both `ApiTestCase`
+blocks (before and after the PUT) to include the new entry:
+
+```python
+ApiTestCase(
+    [Role.ADMIN, Role.AUDITOR, Role.READER],
+    expected=[
+        {"id": <new_pk>, "enabled": <value_from_fixture>},  # ← new entry, highest id first
+        {"id": 10, "enabled": False},
+        # ... rest of existing entries in descending id order ...
+    ],
+),
+```
+
+The `enabled` value for the new entry must match what you set in the fixture. Use the fixture file as
+the source of truth — read it to get the correct `enabled` state for every integration.
 
 ---
 
