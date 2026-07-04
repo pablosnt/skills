@@ -17,6 +17,27 @@ files so that every file's documentation is consistent with the established styl
 across the codebase. The goal is to make the documentation feel like it was written
 by the same person, at the same level of detail, throughout.
 
+## Core principles
+
+These govern everything you write. When a template or example below seems to pull
+against one of these, the principle wins.
+
+- **Document the final code, not how it got there.** Comments describe what the code
+  does now — its behaviour, its contract, and the non-obvious reasons it is shaped the
+  way it is. They are never a changelog. Never mention that something was fixed,
+  changed, refactored, or was previously broken. When you're documenting code that was
+  just changed to fix a bug, describe the corrected behaviour as if it had always been
+  that way — the reader never saw the old version, and the fix is not part of the
+  code's meaning.
+
+- **Keep it simple and readable.** Write explanations anyone can follow on first read.
+  Give enough length to land the idea clearly, but no more. Short, plain sentences beat
+  dense, heavily qualified ones. Match the depth of the documentation to the complexity
+  of the code: simple code gets a simple docstring, not a full template.
+
+- **Only explain what the code doesn't already say.** If the names and signature make
+  it obvious, don't restate it. Spend words on the parts a reader genuinely can't infer.
+
 ## Step 1: Calibrate the style by reading references
 
 Before touching any target file, read these reference files to anchor your
@@ -68,6 +89,10 @@ All classes follow the same skeleton:
 2. Blank line + multi-sentence description (2–4 sentences)
 3. Optional sections in this order: `Processing Features:`, `Security Features:`,
    `Use Cases:`, `Role Hierarchy:`, `Attributes:`, `Example:`
+
+Add an optional section only when it genuinely helps a reader. Don't invent content
+to fill a template — a short two-sentence class docstring with no extra sections is
+perfectly fine when that's all the class needs.
 
 **Integration class** — use `Processing Features:` to list what the integration does,
 and `Attributes:` for class-level constants like `url`:
@@ -187,7 +212,8 @@ def _get_cve(self, cve: str) -> dict[str, Any]:
     """
 ```
 
-Even one-liners like `__str__` need at minimum a `Returns:` section:
+Simple methods like `__str__` still get a docstring, but keep it to a one-line
+summary plus a `Returns:` — don't pad it:
 ```python
 def __str__(self) -> str:
     """Return string representation of MyPlatform settings.
@@ -199,14 +225,20 @@ def __str__(self) -> str:
 
 ### Inline `#` comments
 
-Add `#` comments only for non-obvious design choices — the *why*, not the *what*.
+Add `#` comments only for non-obvious design choices. The "why" that belongs in a
+comment is a reason that is still true in the finished code — a constraint the reader
+would need to know to understand it. It is never the reason you edited the code.
 Good candidates:
 - A workaround for a specific API quirk
 - An ordering decision that isn't obvious from the names
 - A guard condition that exists because of a subtle edge case
 
+Keep comments to plain sentences. Avoid packing two ideas into one line with a
+semicolon — if you need to say two things, use two comments or rephrase.
+
+Good (a constraint still true in the code): `# VulnCheck requires authentication for every call, so the network check is skipped`
 Bad (restates the code): `# Check if token exists`
-Good (explains why): `# VulnCheck requires auth for all calls; skip the network check entirely`
+Bad (narrates the change or fix): `# Return an empty list here to avoid the crash we had before`
 
 Don't add comments to obvious code. Fewer, better-targeted comments are more
 valuable than comprehensive narration.
